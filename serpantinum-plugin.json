@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "theolaederach.home-assistant",
+  "name": "@name",
+  "version": "0.1.0",
+  "description": "@description",
+  "authors": ["theolaederach"],
+  "license": "MIT",
+  "homepage": "https://github.com/theolaederach/serpantinum-home-assistant",
+  "tags": ["home assistant", "smart home", "lights", "sensors", "domotique"],
+  "api": 1,
+  "serpantinum": ">=2.8.0",
+  "icon": "󰟐",
+  "i18n": "i18n",
+  "permissions": ["network", "exec"],
+  "main": "Main.qml",
+  "contributes": {
+    "barModules": [
+      { "id": "home", "name": "@name", "icon": "󰟐", "face": "BarHome.qml" }
+    ],
+    "popups": [
+      { "id": "home", "file": "HomePopup.qml", "width": 460, "height": 640 }
+    ],
+    "menuItems": [
+      { "id": "home", "name": "@name", "icon": "󰟐", "action": { "popup": "home" } }
+    ]
+  }
+}
