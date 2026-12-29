@@ -29,6 +29,9 @@ Item {
     // The time under the mouse
     readonly property real hoverTime: start + Math.max(0, Math.min(1, mouse.mouseX / plot.width)) * (end - start)
     readonly property var hoverBar: kind === "bars" ? bars.find(bar => hoverTime >= bar.from && hoverTime <= bar.to) || null : null
+    readonly property string hoverState: mouse.containsMouse && kind !== "bars" ? rules.valueAt(points, hoverTime) : ""
+    // The value under the mouse, NaN when there is none to point at
+    readonly property real hoverValue: kind === "line" ? rules.numberOf(hoverState) : (hoverBar ? hoverBar.value : NaN)
 
     /**
      * Places a time on the horizontal axis.
@@ -213,6 +216,21 @@ Item {
             color: root.plugin.theme.text
         }
 
+        // The point of the line under the mouse
+        Rectangle {
+            visible: mouse.containsMouse && root.kind === "line" && !isNaN(root.hoverValue)
+            x: root.xOf(root.hoverTime) - width / 2
+            y: visible ? root.yOf(root.hoverValue) - height / 2 : 0
+            z: 3
+            width: root.plugin.s(12)
+            height: width
+            radius: width / 2
+            color: root.dataColor
+            // A ring of the card color sets the point apart from the line
+            border.width: 2
+            border.color: root.plugin.theme.surface0
+        }
+
         MouseArea {
             id: mouse
 
@@ -222,10 +240,11 @@ Item {
         }
     }
 
+    // The bubble sits above the hovered value, or at the top without one
     Rectangle {
         visible: mouse.containsMouse
         x: Math.max(0, Math.min(root.width - width, plot.x + root.xOf(root.hoverBar ? (root.hoverBar.from + root.hoverBar.to) / 2 : root.hoverTime) - width / 2))
-        y: 0
+        y: isNaN(root.hoverValue) ? 0 : Math.max(0, plot.y + root.yOf(root.hoverValue) - height - root.plugin.s(10))
         width: bubble.implicitWidth + root.plugin.s(16)
         height: root.plugin.s(28)
         radius: root.plugin.s(8)
@@ -239,7 +258,7 @@ Item {
             font.pixelSize: root.plugin.s(12)
             text: {
                 if (!mouse.containsMouse) return "";
-                if (root.kind !== "bars") return root.timeText(root.hoverTime) + "  ·  " + root.textOf(root.rules.valueAt(root.points, root.hoverTime));
+                if (root.kind !== "bars") return root.timeText(root.hoverTime) + "  ·  " + root.textOf(root.hoverState);
                 const bar = root.hoverBar;
                 return bar ? root.timeText(bar.from) + " – " + root.timeText(bar.to) + "  ·  " + root.textOf(String(Number(bar.value.toFixed(2)))) : "";
             }
