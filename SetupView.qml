@@ -27,9 +27,9 @@ ColumnLayout {
             "unauthorized": plugin.t("error_unauthorized", "Home Assistant refused the token"),
             "offline": plugin.t("error_offline", "Home Assistant does not answer at this address"),
             "not_ha": plugin.t("error_not_ha", "This address is not Home Assistant"),
-            "no_token": plugin.t("error_no_token", "No token in the keyring for this server, paste it again"),
+            "no_token": plugin.t("error_no_token", "No token found for this server. Unlock your keyring and try again, or paste the token"),
             "no_secret_tool": plugin.t("error_no_secret_tool", "Install libsecret: the secret-tool command is missing"),
-            "keyring": plugin.t("error_keyring", "The keyring is locked or not running"),
+            "keyring": plugin.t("error_keyring", "The keyring is locked, or no keyring with Secret Service is running"),
             "blocked": plugin.t("blocked_text", "Allow network access and running programs in the settings of this plugin")
         };
         return texts[problem] || "";
@@ -105,6 +105,13 @@ ColumnLayout {
         text: root.explain(root.error !== "" ? root.error : root.main.problem)
         color: root.plugin.theme.red
         wrapMode: Text.Wrap
+    }
+
+    PluginButton {
+        // A locked keyring can look like one without the token
+        visible: root.main.problem === "no_token" && !root.main.connecting
+        text: root.plugin.t("retry", "Try again")
+        onClicked: root.main.retry()
     }
 
     RowLayout {

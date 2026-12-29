@@ -104,6 +104,7 @@ ColumnLayout {
                     PluginText {
                         Layout.fillWidth: true
                         text: row.modelData
+                        textFormat: Text.PlainText
                         font.pixelSize: root.plugin.s(11)
                         color: root.plugin.theme.subtext0
                         elide: Text.ElideRight

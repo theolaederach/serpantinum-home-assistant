@@ -179,6 +179,7 @@ ColumnLayout {
 
                 PluginText {
                     text: root.textOf(legend.modelData)
+                    textFormat: Text.PlainText
                     font.pixelSize: root.plugin.s(12)
                     color: root.plugin.theme.subtext0
                 }

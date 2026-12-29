@@ -13,7 +13,11 @@ Control your [Home Assistant](https://www.home-assistant.io) devices from the ba
 ## Requirements
 
 - Serpantinum 2.8.0 or newer
-- `secret-tool` (package `libsecret` on Arch Linux) and a running keyring, such as GNOME Keyring
+- `secret-tool` (package `libsecret` on Arch Linux, `libsecret-tools` on Debian and Ubuntu)
+- A running keyring that offers the Secret Service standard. Use the one you have:
+  - GNOME Keyring
+  - KWallet
+  - KeePassXC: turn on Settings, Secret Service Integration, then choose the group to share in the settings of your database
 
 ## Install
 

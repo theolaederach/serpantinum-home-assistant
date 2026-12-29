@@ -76,6 +76,7 @@ ColumnLayout {
             Layout.preferredWidth: Math.max(root.plugin.s(44), implicitWidth)
             horizontalAlignment: Text.AlignRight
             text: root.slider ? root.plugin.main.localNumber(String(root.plugin.main.rules.roundTo(control.effectiveValue, root.slider.step))) + root.slider.unit : ""
+            textFormat: Text.PlainText
             font.pixelSize: root.plugin.s(12)
             font.bold: true
         }

@@ -1,7 +1,8 @@
 import QtQuick
 import Quickshell.Io
 
-// Keeps the access token in the keyring, through the secret-tool program
+// Keeps the access token in the keyring, through the secret-tool program.
+// It speaks the Secret Service standard, so any keyring that offers it works: GNOME Keyring, KWallet, KeePassXC...
 Item {
     id: root
 
@@ -33,7 +34,7 @@ Item {
     function problemOf(code: int, err: string): string {
         if (code === 0) return "";
         if (code === -1) return "no_secret_tool";
-        // secret-tool stays silent when the keyring works but has no such entry
+        // secret-tool stays silent when there is no such entry, and with some keyrings also when they stay locked
         if (err.trim() === "") return "no_token";
         plugin.log.error("secret-tool: " + err.trim());
         return "keyring";

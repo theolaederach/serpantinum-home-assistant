@@ -13,6 +13,7 @@
   "icon": "󰟐",
   "i18n": "i18n",
   "permissions": ["network", "exec"],
+  "programs": ["secret-tool"],
   "main": "Main.qml",
   "contributes": {
     "barModules": [

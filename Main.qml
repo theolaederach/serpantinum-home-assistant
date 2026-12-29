@@ -401,7 +401,12 @@ PluginMain {
         problem = "";
         if (popupShown) refresh();
     }
-    onPopupShownChanged: if (popupShown) refresh()
+    onPopupShownChanged: {
+        if (!popupShown) return;
+        // The keyring may have been started or unlocked since the last time
+        if (["no_token", "no_secret_tool", "keyring"].indexOf(problem) >= 0) retry();
+        else refresh();
+    }
 
     EntityRules {
         id: entityRules
