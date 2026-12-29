@@ -20,6 +20,8 @@ PluginCard {
     readonly property var otherSliders: sliders.filter(slider => !slider.primary)
     readonly property var buttons: main.rules.buttons(entity)
     readonly property bool hasDetails: otherSliders.length > 0 || buttons.length > 0
+    // The chart that a click opens, "" for none
+    readonly property string chartKind: main.historyRules.chartKind(entity)
     // Wide tiles take the full width of the grid
     readonly property bool wide: editing || mainSlider !== null || hasDetails
 
@@ -28,6 +30,7 @@ PluginCard {
     property var pending: null
 
     signal wheelMoved(real delta)
+    signal historyRequested()
 
     /**
      * Runs an action, or asks for a second click first when the tile wants a confirmation.
@@ -46,9 +49,11 @@ PluginCard {
         }
     }
 
-    /** Handles a click on the tile: it confirms the waiting action, or runs the main one. */
+    /** Handles a click on the tile: it opens the chart, confirms the waiting action, or runs the main one. */
     function press(): void {
-        if (pending) {
+        if (chartKind !== "") {
+            historyRequested();
+        } else if (pending) {
             const action = pending;
             pending = null;
             confirmTimer.stop();
@@ -80,7 +85,8 @@ PluginCard {
 
     MouseArea {
         anchors.fill: parent
-        enabled: !root.editing && root.available && (root.primary !== null || root.pending !== null)
+        // The past of an unavailable sensor can still be read
+        enabled: !root.editing && (root.chartKind !== "" || (root.available && (root.primary !== null || root.pending !== null)))
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: root.press()
     }

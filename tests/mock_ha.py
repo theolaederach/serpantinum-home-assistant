@@ -3,8 +3,11 @@
 import argparse
 import json
 import logging
+import math
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from urllib.parse import parse_qs, unquote, urlsplit
 
 LOGGER: logging.Logger = logging.getLogger("mock_ha")
 TOKEN: str = "test-token"
@@ -34,6 +37,11 @@ STATES: dict[str, State] = {
                    color_temp_kelvin=3000, min_color_temp_kelvin=2200, max_color_temp_kelvin=6500),
         make_state("switch.coffee", "off", "Coffee machine"),
         make_state("sensor.temperature", "21.5", "Living room", device_class="temperature", unit_of_measurement="°C"),
+        make_state("sensor.power", "120", "Power", device_class="power", state_class="measurement",
+                   unit_of_measurement="W"),
+        make_state("sensor.energy", "4.8", "Energy", device_class="energy", state_class="total_increasing",
+                   unit_of_measurement="kWh"),
+        make_state("sensor.no_history", "42", "No history", unit_of_measurement="%"),
         make_state("binary_sensor.door", "off", "Front door", device_class="door"),
         make_state("cover.blinds", "open", "Blinds", current_position=60, supported_features=15),
         make_state("climate.heating", "heat", "Heating", temperature=20.5, current_temperature=19.8, min_temp=7,
@@ -46,6 +54,45 @@ STATES: dict[str, State] = {
         make_state("lock.door", "locked", "Front lock"),
     ]
 }
+
+
+def make_history(entity_id: str, start: datetime, end: datetime) -> list[State]:
+    """
+    Invents the past of a sensor, one state every 10 minutes at most.
+
+    Args :
+    entity_id (str): the entity id.
+    start (datetime): the start of the period.
+    end (datetime): the end of the period.
+
+    Return :
+    The states in time order, empty when the entity has no history (list[State])
+    """
+    step: timedelta = timedelta(minutes=10)
+    count: int = int((end - start) / step)
+    values: list[str] = []
+    for index in range(count):
+        hours: float = index / 6
+        if entity_id == "sensor.temperature":
+            # The sensor is lost for an hour
+            values.append("unavailable" if 8 <= hours < 9 else str(round(20.5 + 1.5 * math.sin(hours / 4), 1)))
+        elif entity_id == "sensor.power":
+            values.append("2100" if index % 40 in (5, 6) else str(120 + index % 7 * 5))
+        elif entity_id == "sensor.energy":
+            # The meter starts again from zero after 12 hours
+            values.append(str(round(100 + hours * 0.3 if hours < 12 else (hours - 12) * 0.4, 2)))
+        elif entity_id == "binary_sensor.door":
+            values.append("on" if index % 30 in (3, 4) else "off")
+    history: list[State] = []
+    for index, value in enumerate(values):
+        # Home Assistant only stores changes
+        if not history or history[-1]["state"] != value:
+            history.append({"state": value, "last_changed": (start + index * step).isoformat()})
+    if history:
+        # The first state began before the period, and the last one is the current state
+        history[0]["last_changed"] = (start - timedelta(hours=1)).isoformat()
+        history.append({"state": STATES[entity_id]["state"], "last_changed": (end - timedelta(minutes=5)).isoformat()})
+    return history
 
 
 def apply_service(service: str, data: dict[str, Any]) -> None:
@@ -118,10 +165,26 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, {"message": "API running."})
         elif self.path == "/api/states":
             self.reply(200, list(STATES.values()))
+        elif self.path.startswith("/api/history/period/"):
+            self.reply_history()
         elif (entity_id := self.path.removeprefix("/api/states/")) in STATES:
             self.reply(200, STATES[entity_id])
         else:
             self.reply(404, {"message": "Entity not found."})
+
+    def reply_history(self) -> None:
+        """Answers a history request for one entity."""
+        url = urlsplit(self.path)
+        try:
+            query: dict[str, list[str]] = parse_qs(url.query)
+            start: datetime = datetime.fromisoformat(unquote(url.path.removeprefix("/api/history/period/")))
+            end: datetime = datetime.fromisoformat(query["end_time"][0]) if "end_time" in query else datetime.now(timezone.utc)
+            history: list[State] = make_history(query["filter_entity_id"][0], start, end)
+        except (KeyError, ValueError):
+            LOGGER.exception("Bad history request on %s", self.path)
+            self.reply(400, {"message": "Bad request"})
+            return
+        self.reply(200, [history] if history else [])
 
     def do_POST(self) -> None:
         """Runs a service."""

@@ -6,8 +6,11 @@ Popup {
     id: root
 
     readonly property var main: plugin ? plugin.main : null
-    // What the user opened: "tiles", "edit", "add" or "setup"
+    // What the user opened: "tiles", "edit", "add", "history" or "setup"
     property string page: "tiles"
+    // The sensor of the history page, and where its tile is in the grid
+    property string historyEntity: ""
+    property rect historyOrigin: Qt.rect(0, 0, 0, 0)
     readonly property string view: {
         if (!main || !main.allowed) return "blocked";
         if (!main.configured || page === "setup" || main.problem === "unauthorized" || main.problem === "no_token") return "setup";
@@ -158,13 +161,23 @@ Popup {
                 Layout.fillWidth: true
                 spacing: root.plugin.s(8)
 
+                PluginIconButton {
+                    visible: root.view === "history"
+                    icon: "󰁍"
+                    onClicked: root.page = "tiles"
+                }
+
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: root.plugin.s(2)
 
                     PluginText {
                         Layout.fillWidth: true
-                        text: root.view === "add" ? root.plugin.t("add_title", "Add a tile") : root.plugin.t("name", "Home Assistant")
+                        text: {
+                            if (root.view === "history") return root.main.nameOf(root.historyEntity);
+                            return root.view === "add" ? root.plugin.t("add_title", "Add a tile") : root.plugin.t("name", "Home Assistant");
+                        }
+                        textFormat: Text.PlainText
                         font.pixelSize: root.plugin.s(20)
                         font.weight: Font.Black
                         elide: Text.ElideRight
@@ -174,7 +187,7 @@ Popup {
                         readonly property bool failed: root.main.problem !== "" || root.main.message !== ""
 
                         Layout.fillWidth: true
-                        visible: root.view === "tiles" || root.view === "edit" || root.view === "add"
+                        visible: ["tiles", "edit", "add", "history"].indexOf(root.view) >= 0
                         text: {
                             if (root.main.problem !== "") return root.plugin.t("offline", "Connection lost, trying again");
                             if (root.main.message !== "") return root.main.message;
@@ -201,18 +214,67 @@ Popup {
                 }
 
                 PluginIconButton {
-                    visible: root.main.allowed && root.main.configured
+                    visible: root.main.allowed && root.main.configured && root.view !== "history"
                     icon: root.page === "setup" ? "󰅖" : "󰒓"
                     onClicked: root.page = root.page === "setup" ? "tiles" : "setup"
                 }
             }
 
-            TileGrid {
+            Item {
+                id: stage
+
+                // 0 shows the grid, 1 shows the history
+                property real grow: root.view === "history" ? 1 : 0
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: (root.view === "tiles" || root.view === "edit") && root.main.tiles.length > 0
-                plugin: root.plugin
-                editing: root.view === "edit"
+                visible: root.view === "history" || ((root.view === "tiles" || root.view === "edit") && root.main.tiles.length > 0)
+
+                Behavior on grow {
+                    NumberAnimation {
+                        duration: 250
+                        easing.type: Easing.OutExpo
+                    }
+                }
+
+                // The grid stays loaded under the history, to keep its scroll position
+                TileGrid {
+                    anchors.fill: parent
+                    visible: stage.grow < 1
+                    enabled: root.view !== "history"
+                    opacity: 1 - stage.grow
+                    plugin: root.plugin
+                    editing: root.view === "edit"
+                    onHistoryRequested: (entityId, origin) => {
+                        root.historyEntity = entityId;
+                        root.historyOrigin = origin;
+                        root.page = "history";
+                    }
+                }
+
+                // Grows from the tile to the whole area
+                PluginCard {
+                    x: root.historyOrigin.x * (1 - stage.grow)
+                    y: root.historyOrigin.y * (1 - stage.grow)
+                    width: root.historyOrigin.width + (stage.width - root.historyOrigin.width) * stage.grow
+                    height: root.historyOrigin.height + (stage.height - root.historyOrigin.height) * stage.grow
+                    visible: stage.grow > 0
+                    enabled: root.view === "history"
+                    opacity: Math.min(1, stage.grow * 2)
+                    baseColor: root.plugin.theme.surface0
+                    clip: true
+
+                    HistoryView {
+                        // Laid out at its final size, so that nothing moves inside while the card grows
+                        x: root.plugin.s(16)
+                        y: root.plugin.s(16)
+                        width: stage.width - root.plugin.s(32)
+                        height: stage.height - root.plugin.s(32)
+                        plugin: root.plugin
+                        entityId: root.historyEntity
+                        active: root.view === "history"
+                    }
+                }
             }
 
             Notice {

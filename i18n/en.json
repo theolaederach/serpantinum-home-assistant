@@ -61,5 +61,12 @@
   "state_heat_cool": "Heat and cool",
   "state_auto": "Auto",
   "state_dry": "Dry",
-  "state_fan_only": "Fan only"
+  "state_fan_only": "Fan only",
+  "history_title": "Last 24 hours",
+  "history_min": "Min",
+  "history_average": "Average",
+  "history_max": "Max",
+  "history_total": "Total over 24 h",
+  "history_empty": "No data over the last 24 hours",
+  "history_failed": "The history could not be read"
 }
