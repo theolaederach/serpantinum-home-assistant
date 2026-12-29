@@ -11,9 +11,11 @@ Popup {
     // The sensor of the history page, and where its tile is in the grid
     property string historyEntity: ""
     property rect historyOrigin: Qt.rect(0, 0, 0, 0)
+    // Without a working token there is only the setup form to show
+    readonly property bool setupRequired: main !== null && (!main.configured || main.problem === "unauthorized" || main.problem === "no_token")
     readonly property string view: {
         if (!main || !main.allowed) return "blocked";
-        if (!main.configured || page === "setup" || main.problem === "unauthorized" || main.problem === "no_token") return "setup";
+        if (setupRequired || page === "setup") return "setup";
         if (main.stopped) return "problem";
         return page;
     }
@@ -214,7 +216,7 @@ Popup {
                 }
 
                 PluginIconButton {
-                    visible: root.main.allowed && root.main.configured && root.view !== "history"
+                    visible: root.main.allowed && !root.setupRequired && root.view !== "history"
                     icon: root.page === "setup" ? "󰅖" : "󰒓"
                     onClicked: root.page = root.page === "setup" ? "tiles" : "setup"
                 }

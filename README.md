@@ -22,10 +22,10 @@ Control your [Home Assistant](https://www.home-assistant.io) devices from the ba
 ## Install
 
 ```sh
-serpantinum plugin install theolaederach/serpantinum-home-assistant
+serpantinum plugin install theolaederach.home-assistant
 ```
 
-The plugin is not in the marketplace yet, so Serpantinum asks you to confirm twice. To update it or remove it:
+To update it or remove it:
 
 ```sh
 serpantinum plugin update theolaederach.home-assistant

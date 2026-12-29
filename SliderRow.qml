@@ -10,6 +10,7 @@ ColumnLayout {
     // An entry of EntityRules.sliders()
     property var slider: null
     property string label: ""
+    property color trackColor: plugin.theme.surface1
     readonly property real source: slider ? slider.value : 0
 
     signal chosen(real value)
@@ -47,6 +48,7 @@ ColumnLayout {
             // A double click restores the default value, which must not turn anything off
             defaultValue: root.source
             showValueBubble: false
+            backgroundColor: root.trackColor
             onMoved: value => picked = value
             onDragFinished: {
                 root.chosen(picked);

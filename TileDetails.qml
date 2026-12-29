@@ -10,6 +10,7 @@ ColumnLayout {
     property var plugin: null
     property var sliders: []
     property var buttons: []
+    property color trackColor: plugin.theme.surface1
 
     signal sliderChosen(string key, real value)
     signal buttonClicked(var button)
@@ -44,6 +45,7 @@ ColumnLayout {
             plugin: root.plugin
             label: root.plugin.t("slider_" + modelData, modelData)
             slider: root.sliders.find(entry => entry.key === modelData) || null
+            trackColor: root.trackColor
             onChosen: value => root.sliderChosen(modelData, value)
             onWheelMoved: delta => root.wheelMoved(delta)
         }

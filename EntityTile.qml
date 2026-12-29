@@ -26,6 +26,9 @@ PluginCard {
     readonly property bool wide: editing || mainSlider !== null || hasDetails
 
     property bool expanded: false
+    readonly property bool hovered: mouse.enabled && mouse.containsMouse
+    // What lies on the tile stays one shade above it
+    readonly property color raisedColor: hovered && !pending ? plugin.theme.surface2 : plugin.theme.surface1
     // The action that waits for a second click
     property var pending: null
 
@@ -71,7 +74,7 @@ PluginCard {
     }
 
     implicitHeight: layout.implicitHeight + plugin.s(24)
-    baseColor: pending ? plugin.theme.surface2 : plugin.theme.surface0
+    baseColor: pending ? plugin.theme.surface2 : (hovered ? plugin.theme.surface1 : plugin.theme.surface0)
     onEditingChanged: {
         pending = null;
         if (!editing) saveName();
@@ -84,7 +87,10 @@ PluginCard {
     }
 
     MouseArea {
+        id: mouse
+
         anchors.fill: parent
+        hoverEnabled: true
         // The past of an unavailable sensor can still be read
         enabled: !root.editing && (root.chartKind !== "" || (root.available && (root.primary !== null || root.pending !== null)))
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -109,7 +115,7 @@ PluginCard {
                 implicitWidth: root.plugin.s(36)
                 implicitHeight: root.plugin.s(36)
                 radius: width / 2
-                color: root.active ? root.plugin.theme.mauve : root.plugin.theme.surface1
+                color: root.active ? root.plugin.theme.mauve : root.raisedColor
 
                 PluginIcon {
                     anchors.centerIn: parent
@@ -159,7 +165,7 @@ PluginCard {
                 visible: !root.editing && root.hasDetails
                 size: root.plugin.s(28)
                 icon: root.expanded ? "󰅃" : "󰅀"
-                accentColor: root.plugin.theme.surface1
+                accentColor: root.raisedColor
                 onClicked: root.expanded = !root.expanded
             }
         }
@@ -170,6 +176,7 @@ PluginCard {
             enabled: root.available
             plugin: root.plugin
             slider: root.mainSlider
+            trackColor: root.raisedColor
             onChosen: value => root.request(root.main.rules.sliderAction(root.entity, root.mainSlider.key, value), false)
             onWheelMoved: delta => root.wheelMoved(delta)
         }
@@ -181,6 +188,7 @@ PluginCard {
             plugin: root.plugin
             sliders: root.otherSliders
             buttons: root.buttons
+            trackColor: root.raisedColor
             onSliderChosen: (key, value) => root.request(root.main.rules.sliderAction(root.entity, key, value), false)
             onButtonClicked: button => root.request(button.action, button.safe)
             onWheelMoved: delta => root.wheelMoved(delta)
