@@ -61,5 +61,12 @@
   "state_heat_cool": "Chaud et froid",
   "state_auto": "Auto",
   "state_dry": "Déshumidification",
-  "state_fan_only": "Ventilation"
+  "state_fan_only": "Ventilation",
+  "history_title": "Dernières 24 heures",
+  "history_min": "Min",
+  "history_average": "Moyenne",
+  "history_max": "Max",
+  "history_total": "Total sur 24 h",
+  "history_empty": "Aucune donnée sur les dernières 24 heures",
+  "history_failed": "L'historique n'a pas pu être lu"
 }

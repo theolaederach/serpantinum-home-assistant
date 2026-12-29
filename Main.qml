@@ -5,6 +5,7 @@ PluginMain {
     id: root
 
     readonly property alias rules: entityRules
+    readonly property alias historyRules: historyRulesObject
     readonly property bool allowed: plugin !== null && plugin.permissions.has("network") && plugin.permissions.has("exec")
     readonly property string url: plugin ? plugin.setting("url", "") : ""
     readonly property var tiles: plugin ? plugin.setting("tiles", []) : []
@@ -358,6 +359,41 @@ PluginMain {
         });
     }
 
+    /**
+     * Reads the last 24 hours of an entity.
+     *
+     * Args :
+     * entityId (string): the entity id.
+     * done (var): called with (ok, points, start, end), where points come from HistoryRules.parse().
+     */
+    function loadHistory(entityId: string, done: var): void {
+        const end = Date.now();
+        const start = end - historyRulesObject.day;
+        if (!allowed || url === "" || stopped) {
+            done(false, [], start, end);
+            return;
+        }
+        withToken(ok => {
+            if (!ok) {
+                done(false, [], start, end);
+                return;
+            }
+            const server = url;
+            const path = "/api/history/period/" + encodeURIComponent(new Date(start).toISOString())
+                + "?filter_entity_id=" + encodeURIComponent(entityId)
+                + "&end_time=" + encodeURIComponent(new Date(end).toISOString())
+                + "&minimal_response&no_attributes";
+            request(server, token, path, null, (status, json) => {
+                if (server !== url) return;
+                const read = status === 200 && Array.isArray(json);
+                if (!read) plugin.log.error("The history of " + entityId + " failed with status " + status);
+                // Any other status is about the history only, which can be turned off in Home Assistant
+                if (status === 0 || status === 401 || status === 403) checkStatus(status);
+                done(read, read ? historyRulesObject.parse(json, start, end) : [], start, end);
+            });
+        });
+    }
+
     onUrlChanged: {
         if (tokenServer !== url) token = "";
         states = {};
@@ -369,6 +405,10 @@ PluginMain {
 
     EntityRules {
         id: entityRules
+    }
+
+    HistoryRules {
+        id: historyRulesObject
     }
 
     SecretStore {

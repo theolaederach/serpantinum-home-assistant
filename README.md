@@ -4,6 +4,7 @@ Control your [Home Assistant](https://www.home-assistant.io) devices from the ba
 
 - Tiles you pick yourself: lights, switches, covers, climate, media players, sensors, scenes, scripts, buttons and numbers
 - Sliders for brightness, color temperature, position, volume and target temperature
+- A chart of the last 24 hours when you click a sensor: a line, the consumption of each hour for an energy meter, or a timeline for a door or a motion sensor
 - An optional confirmation, tile by tile
 - In English and French
 
@@ -45,7 +46,7 @@ A self-signed HTTPS certificate is refused.
 | Network | Talks to the Home Assistant server you typed, and to nothing else |
 | Run commands | Runs `secret-tool` only, to keep the token in your keyring |
 
-The token is never written to the settings or the log. Over plain `http://` it crosses your local network unencrypted, so use HTTPS on a network you do not trust. States are read every 2 seconds while the popup is open, and never while it is closed.
+The token is never written to the settings or the log. Over plain `http://` it crosses your local network unencrypted, so use HTTPS on a network you do not trust. States are read every 2 seconds while the popup is open, and never while it is closed. The history of a sensor is read when you open its chart, then every minute while it is shown.
 
 ## Commands
 
@@ -62,7 +63,7 @@ serpantinum plugin ipc theolaederach.home-assistant toggle light.desk
 
 ```sh
 serpantinum plugin link .
-qmltestrunner -input tests
+/usr/lib/qt6/bin/qmltestrunner -input tests
 python3 tests/mock_ha.py
 ```
 

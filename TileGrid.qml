@@ -9,6 +9,9 @@ Flickable {
     property var plugin: null
     property bool editing: false
 
+    // origin is where the tile is in the grid
+    signal historyRequested(string entityId, rect origin)
+
     /**
      * Scrolls the grid, for the wheel events that sliders catch.
      *
@@ -40,6 +43,8 @@ Flickable {
             }
 
             EntityTile {
+                id: entityTile
+
                 required property string modelData
 
                 Layout.fillWidth: true
@@ -49,6 +54,7 @@ Flickable {
                 entityId: modelData
                 editing: root.editing
                 onWheelMoved: delta => root.scrollBy(delta)
+                onHistoryRequested: root.historyRequested(modelData, entityTile.mapToItem(root, 0, 0, entityTile.width, entityTile.height))
             }
         }
     }
